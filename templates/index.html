@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Student AI Chatbot</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f2f2;
+        }
+
+        .container {
+            width: 600px;
+            margin: auto;
+            margin-top: 40px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        #chatbox {
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .user {
+            text-align: right;
+            color: blue;
+            margin: 5px;
+        }
+
+        .bot {
+            text-align: left;
+            color: green;
+            margin: 5px;
+        }
+
+        input[type="text"] {
+            width: 70%;
+            padding: 10px;
+        }
+
+        button {
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .upload-box {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+ <h2>🤖 Student AI Chatbot</h2>
+<div class="upload-box">
+
+    <h3>📄 Upload Document</h3>
+
+    <input type="file" id="pdfFile">
+
+    <button onclick="uploadPDF()">📤 Upload PDF</button>
+
+    <button onclick="loadDocuments()">🔄 Refresh</button>
+
+    <button onclick="clearDocuments()">🗑 Clear</button>
+
+    <hr>
+
+    <h3>📂 Uploaded Documents</h3>
+
+    <ul id="docs"></ul>
+
+</div>
+<div id="chatbox"></div>
+
+<input
+    type="text"
+    id="msg"
+    placeholder="Ask your question..."
+>
+
+<button onclick="sendMsg()">Send</button>
+
+</div>
+
+<script>
+
+async function uploadPDF() {
+
+    let file = document.getElementById("pdfFile").files[0];
+
+    if (!file) {
+        alert("Please select a PDF.");
+        return;
+    }
+
+    let formData = new FormData();
+    formData.append("file", file);
+
+    let response = await fetch("/upload", {
+        method: "POST",
+        body: formData
+    });
+
+    let data = await response.json();
+
+    alert(data.message);
+
+    loadDocuments();
+}
+
+async function loadDocuments() {
+
+    let response = await fetch("/documents");
+
+    let data = await response.json();
+
+    let list = document.getElementById("docs");
+
+    list.innerHTML = "";
+
+    data.documents.forEach(function(file) {
+
+        list.innerHTML += `<li>📄 ${file}</li>`;
+
+    });
+
+}
+
+async function clearDocuments() {
+
+    await fetch("/documents", {
+        method: "DELETE"
+    });
+
+    loadDocuments();
+
+    alert("All uploaded documents deleted.");
+
+}
+
+async function sendMsg() {
+
+    let input = document.getElementById("msg");
+
+    let text = input.value.trim();
+
+    if (text === "")
+        return;
+
+    let chatbox = document.getElementById("chatbox");
+
+    chatbox.innerHTML += `<div class='user'><span>👤 ${text}</span></div>`;
+
+    input.value = "";
+
+    chatbox.innerHTML += `<div class='bot' id='loading'><span>🤖 Thinking...</span></div>`;
+
+    chatbox.scrollTop = chatbox.scrollHeight;
+
+    let response = await fetch("/chat?question=" + encodeURIComponent(text));
+
+    let data = await response.json();
+
+    document.getElementById("loading").remove();
+
+    chatbox.innerHTML += `<div class='bot'>🤖 ${data.answer}</div>`;
+
+    chatbox.scrollTop = chatbox.scrollHeight;
+
+}
+
+document.getElementById("msg").addEventListener("keypress", function(e){
+
+    if(e.key==="Enter"){
+        sendMsg();
+    }
+
+});
+
+window.onload = loadDocuments;
+
+</script>
+
+</body>
+</html>

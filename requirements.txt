@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+pypdf
+numpy
+sentence-transformers
+groq
+python-dotenv
+torch
+transformers
